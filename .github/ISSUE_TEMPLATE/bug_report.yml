@@ -1,0 +1,76 @@
+name: Bug report
+description: Report a problem with OKLab Picker
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping improve OKLab Picker. Please fill in as much as you can.
+
+        **Do not attach `csp-session.json`, a pairing QR code, or anything else that reveals your Companion Mode password.**
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: A clear description of the problem.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open the CSP tab
+        2. Click ...
+        3. See ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: input
+    id: app-version
+    attributes:
+      label: OKLab Picker version
+      placeholder: "0.1.0"
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Windows version
+      placeholder: "Windows 11 24H2, Windows 10 22H2, ..."
+    validations:
+      required: true
+  - type: dropdown
+    id: source
+    attributes:
+      label: How are you running the app?
+      options:
+        - Release download (zip)
+        - Release download (standalone exe)
+        - Built from source
+    validations:
+      required: true
+  - type: input
+    id: csp
+    attributes:
+      label: Clip Studio Paint version (if CSP-related)
+      placeholder: "Only needed for pairing, sync, or CSP-related issues"
+  - type: textarea
+    id: extra
+    attributes:
+      label: Screenshots or additional context
+      description: Screenshots of the picker or error message are helpful. Do not include pairing secrets.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checklist
+      options:
+        - label: I searched existing issues and this has not been reported yet.
+          required: true
+        - label: I removed any pairing session files or secrets from what I am sharing.
+          required: true
