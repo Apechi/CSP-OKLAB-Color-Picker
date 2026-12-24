@@ -171,6 +171,14 @@ struct CopyFeedback {
     until: Instant,
 }
 
+/// Manual window drag state, measured in egui points.
+#[derive(Clone, Copy)]
+struct WindowDrag {
+    /// Cursor position minus the window's outer top-left when the drag began.
+    grab_offset: Vec2,
+    last_target: Pos2,
+}
+
 fn native_window_handle(
     handle: Result<raw_window_handle::WindowHandle<'_>, raw_window_handle::HandleError>,
 ) -> isize {
@@ -217,6 +225,7 @@ pub struct PickerApp {
     window_level_applied: bool,
     window_handle: isize,
     last_fit_size: Option<Vec2>,
+    window_drag: Option<WindowDrag>,
 }
 
 impl PickerApp {
@@ -253,6 +262,7 @@ impl PickerApp {
             window_level_applied: false,
             window_handle,
             last_fit_size: None,
+            window_drag: None,
         };
 
         if let Some(saved) = cc
@@ -483,6 +493,72 @@ impl PickerApp {
         ctx.request_repaint();
     }
 
+    fn begin_window_drag(&mut self, ctx: &egui::Context) {
+        let Some(outer) = ctx.input(|input| input.viewport().outer_rect.map(|rect| rect.min))
+        else {
+            return;
+        };
+        let ppp = ctx.pixels_per_point();
+        let cursor = platform::cursor_position()
+            .map(|[x, y]| Pos2::new(x / ppp, y / ppp))
+            .or_else(|| {
+                ctx.input(|input| input.pointer.latest_pos())
+                    .map(|pointer| outer + pointer.to_vec2())
+            });
+        let Some(cursor) = cursor else {
+            return;
+        };
+        // Anchor at the original press so crossing egui's drag threshold does not
+        // leave a gap between the cursor and the window.
+        let grab_offset = ctx
+            .input(|input| input.pointer.press_origin())
+            .map(|origin| origin.to_vec2())
+            .unwrap_or(cursor - outer);
+        self.window_drag = Some(WindowDrag {
+            grab_offset,
+            last_target: outer,
+        });
+    }
+
+    /// Moves the window with the cursor instead of using the OS modal move loop.
+    /// The modal loop can latch on pen/touch input and leave winit unable to drag again.
+    fn drag_window_to_cursor(&mut self, ctx: &egui::Context) {
+        let Some(mut drag) = self.window_drag else {
+            return;
+        };
+        let primary_down = ctx.input(|input| input.pointer.primary_down());
+
+        let ppp = ctx.pixels_per_point();
+        let cursor = platform::cursor_position()
+            .map(|[x, y]| Pos2::new(x / ppp, y / ppp))
+            .or_else(|| {
+                let outer = ctx.input(|input| input.viewport().outer_rect)?.min;
+                let pointer = ctx.input(|input| input.pointer.latest_pos())?;
+                Some(outer + pointer.to_vec2())
+            });
+        let Some(cursor) = cursor else {
+            if !primary_down {
+                self.window_drag = None;
+            }
+            return;
+        };
+
+        let target = Pos2::new(cursor.x - drag.grab_offset.x, cursor.y - drag.grab_offset.y);
+        if (target.x - drag.last_target.x).abs() >= 0.5
+            || (target.y - drag.last_target.y).abs() >= 0.5
+        {
+            drag.last_target = target;
+            ctx.send_viewport_cmd(ViewportCommand::OuterPosition(target));
+            ctx.request_repaint();
+        }
+        // Apply the final position on the release frame, then stop tracking.
+        if primary_down {
+            self.window_drag = Some(drag);
+        } else {
+            self.window_drag = None;
+        }
+    }
+
     fn fit_window_to_work_area(&mut self, ctx: &egui::Context, desired: Vec2) {
         if let Some([x, y]) = platform::fit_window_position(
             self.window_handle,
@@ -561,7 +637,7 @@ impl PickerApp {
         }
         if drag.drag_started() {
             blur_hex(ctx);
-            ctx.send_viewport_cmd(ViewportCommand::StartDrag);
+            self.begin_window_drag(ctx);
         }
 
         // Compact overlay toggle.
@@ -882,7 +958,7 @@ impl PickerApp {
         }
         if drag.drag_started() && !press_on_wheel {
             blur_hex(ctx);
-            ctx.send_viewport_cmd(ViewportCommand::StartDrag);
+            self.begin_window_drag(ctx);
         }
 
         self.draw_wheel_at(ui, ctx, center, true);
@@ -1059,7 +1135,7 @@ impl PickerApp {
             let press_origin = ctx.input(|input| input.pointer.press_origin());
             if press_origin.is_some_and(|origin| part_at(origin).is_none()) {
                 blur_hex(ctx);
-                ctx.send_viewport_cmd(ViewportCommand::StartDrag);
+                self.begin_window_drag(ctx);
             }
         }
 
@@ -1429,6 +1505,7 @@ impl eframe::App for PickerApp {
                 self.draw(ui, ctx);
             });
 
+        self.drag_window_to_cursor(ctx);
         self.push_color_to_csp();
     }
 

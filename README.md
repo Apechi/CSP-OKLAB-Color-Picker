@@ -72,9 +72,9 @@ OKLab Picker is for artists. Open the app, pick a color, and use it.
 ## Download
 
 1. Go to the [Releases](https://github.com/Apechi/CSP-OKLAB-Color-Picker/releases/latest) page.
-2. Download the **`oklab-picker-v0.1.0-windows-x64.zip`** file. This file
+2. Download the **`oklab-picker-v0.1.1-windows-x64.zip`** file. This file
    contains `oklab-picker.exe`, this README, the license, and the changelog. To
-   download only the app, use **`oklab-picker-v0.1.0-windows-x64.exe`**.
+   download only the app, use **`oklab-picker-v0.1.1-windows-x64.exe`**.
 3. Extract the `.zip` file. Start **`oklab-picker.exe`**.
 
 OKLab Picker does not use an installer and does not write files to
@@ -91,7 +91,7 @@ Each release has a `SHA256SUMS.txt` file. To check a download in PowerShell,
 run this command and compare the result with the value in `SHA256SUMS.txt`:
 
 ```powershell
-Get-FileHash .\oklab-picker-v0.1.0-windows-x64.zip -Algorithm SHA256
+Get-FileHash .\oklab-picker-v0.1.1-windows-x64.zip -Algorithm SHA256
 ```
 
 ## How to use OKLab Picker

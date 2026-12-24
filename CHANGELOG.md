@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-24
+
+### Fixed
+
+- Dragging the window with a pen display no longer enters the Windows modal
+  move loop, which could leave dragging stuck for mouse input until the app
+  restarted.
+
 ## [0.1.0] - 2026-12-24
 
 First public release.
@@ -37,5 +45,6 @@ First public release.
 - GitHub Actions CI (format, tests, release build) and a tag-triggered release
   workflow that packages Windows assets with SHA-256 checksums.
 
-[Unreleased]: https://github.com/Apechi/CSP-OKLAB-Color-Picker/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/Apechi/CSP-OKLAB-Color-Picker/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/Apechi/CSP-OKLAB-Color-Picker/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/Apechi/CSP-OKLAB-Color-Picker/releases/tag/v0.1.0

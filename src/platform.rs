@@ -291,6 +291,18 @@ mod imp {
         }
     }
 
+    /// Cursor position in physical screen pixels.
+    pub fn cursor_position() -> Option<[f32; 2]> {
+        unsafe {
+            let mut point = Point::default();
+            if GetCursorPos(&mut point) == 0 {
+                None
+            } else {
+                Some([point.x as f32, point.y as f32])
+            }
+        }
+    }
+
     pub fn copy_text(text: &str) -> bool {
         let wide: Vec<u16> = text.encode_utf16().chain(std::iter::once(0)).collect();
 
@@ -564,11 +576,16 @@ mod imp {
         None
     }
 
+    pub fn cursor_position() -> Option<[f32; 2]> {
+        None
+    }
+
     pub fn copy_text(_text: &str) -> bool {
         false
     }
 }
 
 pub use imp::{
-    copy_text, default_position, fit_window_position, spawn_hotkey_listener, spawn_picker,
+    copy_text, cursor_position, default_position, fit_window_position, spawn_hotkey_listener,
+    spawn_picker,
 };
