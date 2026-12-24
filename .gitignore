@@ -1,0 +1,13 @@
+# Rust build output
+/target/
+
+# Local distribution builds (release workflow output)
+/dist/
+
+# OS and editor noise
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.idea/
+.vscode/
