@@ -5,243 +5,261 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![Platform: Windows](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-lightgrey)
 
-A compact, always-on-top **OKLab color picker for Windows** with a color wheel
-and direct **Clip Studio Paint** color sync. Built in Rust, shipped as a single
-portable executable — no installer or runtime needed.
+OKLab Picker is a color picker for Windows. It has a color wheel and OKLab
+sliders. It can send colors directly to Clip Studio Paint. OKLab Picker comes as
+one `.exe` file. You do not need an installer or a runtime.
 
 <p align="center">
-  <img src="docs/screenshots/oklab-tab.png" width="270" alt="OKLab Picker on the OKLab tab, showing lightness, chroma and hue sliders with a recent-colors grid">
-  <img src="docs/screenshots/wheel-tab.png" width="270" alt="OKLab Picker on the Wheel tab, showing a hue ring around a chroma and lightness square">
-  <img src="docs/screenshots/compact.png" width="185" alt="OKLab Picker in compact overlay mode, showing only the color wheel and the Pick from screen button">
+  <img src="docs/screenshots/oklab-tab.png" width="270" alt="OKLab Picker with the OKLab tab, three sliders, and recent colors">
+  <img src="docs/screenshots/wheel-tab.png" width="270" alt="OKLab Picker with the Wheel tab, hue ring, and color square">
+  <img src="docs/screenshots/compact.png" width="185" alt="OKLab Picker compact overlay with the color wheel and Pick from screen button">
 </p>
 
-## Why OKLab Picker?
+## Why use OKLab Picker?
 
-Most color pickers work in HSV or HSL, where changing brightness or saturation
-can make a color appear to shift hue. OKLab is a perceptual color space designed
-so that equal numeric steps look like equal visual changes. That makes OKLab
-Picker useful for:
+Most color pickers use HSV or HSL. In those color models, a change to brightness
+or saturation can make the hue look different. OKLab is a color model that
+agrees with how people see color. When you change the lightness or chroma in
+OKLab, the hue stays the same.
 
-- **Clean ramps and shading** — adjusting Lightness keeps the hue stable, so
-  shadows and highlights look natural.
-- **Predictable saturation** — Chroma is separated from Lightness, so you can
-  tone a color down without it turning gray or changing character.
-- **Precise control when you need it** — sliders for artists, plus an exact
-  `L / a / b` readout and hex input for people who want numbers.
-- **Staying out of the way** — a tiny always-on-top palette, screen picking with
-  a global hotkey, and a compact overlay that sits over your drawing workspace.
-- **Fast Clip Studio Paint workflow** — pair once, then pick or adjust a color
-  and have CSP's active color follow along automatically.
+Use OKLab Picker to:
 
-It is designed for ordinary artists first: open it, pick a color, use it.
+- Make color ramps and shade colors. Change Lightness and keep the same hue.
+- Change saturation in equal steps. Chroma is separate from Lightness.
+- Apply an exact color. Use the sliders, the `L / a / b` values, or the hex
+  field.
+- Pick a color from the screen with `Ctrl+Alt+C`.
+- Send colors to Clip Studio Paint while you work.
+- Keep the window above other windows. Use the compact overlay when you need
+  only the color wheel.
+
+OKLab Picker is for artists. Open the app, pick a color, and use it.
 
 ## Features
 
 - **Three tabs**
-  - **OKLab** — gradient Lightness, Chroma, and Hue sliders plus an exact
-    `L / a / b` readout. Colors are edited in OKLCH (the cylindrical form of
-    OKLab).
-  - **Wheel** — a hue ring around a chroma/lightness square, like a
-    conventional color picker. The square runs from neutral to the sRGB gamut
-    boundary at the selected hue.
-  - **CSP** — pair with Clip Studio Paint and mirror the current color into
-    CSP's active color slot (main or sub).
-- **Pick from screen** — click **Pick from screen** or press `Ctrl+Alt+C` from
-  anywhere, then click any pixel on screen. The hex value is copied to the
-  clipboard and the palette returns. Right-click or `Esc` cancels. The pick
-  click is swallowed, so it will not leave a brush mark in CSP.
-- **Copy in one click** — click **Copy**, `Ctrl+C`, or click the large color
-  swatch.
-- **Hex input** — type `RRGGBB` or `#RRGGBB` and press `Enter`.
-- **Recent colors** — the last 12 copied/picked colors appear below the tabs.
-  Click a chip to apply and copy it.
-- **Compact overlay** — shrink the picker to just the color wheel and
-  **Pick from screen**. Drag it by its background or the empty corners of the
-  wheel, and keep it over a CSP workspace.
-- **Always on top** — pinned by default; toggle it with the pin button. Compact
-  mode always stays on top.
-- **Remembers your setup** — color, recent colors, active tab, sync preference,
-  compact mode, pin state, and window position are restored next launch.
-- **Lightweight and portable** — a single `.exe` with no installer, runtime, or
-  background service.
+  - **OKLab**: Change Lightness, Chroma, and Hue with three sliders. The sliders
+    show the color result on the track. The tab shows the exact `L / a / b`
+    values. You edit colors in OKLCH, a form of OKLab.
+  - **Wheel**: Use a hue ring and a square. The square shows Lightness from top
+    to bottom and Chroma from left to right.
+  - **CSP**: Connect to Clip Studio Paint (CSP). OKLab Picker sends each color
+    change to the active color in CSP.
+- **Pick from screen**: Click **Pick from screen** or press `Ctrl+Alt+C` in any
+  app. Then click a pixel on the screen. OKLab Picker copies the hex value to
+  the clipboard and shows the window again. To cancel, right-click or press
+  `Esc`. OKLab Picker does not send the mouse click to other apps. Clip Studio
+  Paint does not make a brush mark.
+- **Copy**: Click **Copy**, press `Ctrl+C`, or click the large color swatch.
+- **Hex field**: Type `RRGGBB` or `#RRGGBB` and press `Enter`.
+- **Recent colors**: The window shows the last 12 colors that you copied or
+  picked. Click a color to apply it and copy it.
+- **Compact overlay**: Show only the color wheel and **Pick from screen**. The
+  compact overlay is always on top.
+- **Always on top**: OKLab Picker keeps the window above other windows. Click
+  the pin button to turn this feature on or off.
+- **Saved settings**: OKLab Picker saves your color, recent colors, tab, color
+  sync setting, compact overlay state, pin state, and window position.
+- **One file**: OKLab Picker is one `.exe` file. It does not have an installer,
+  a runtime, or a background service.
 
 ## Screenshots
 
-| Full picker — CSP tab | Compact overlay |
+| Full window — CSP tab | Compact overlay |
 |---|---|
-| <img src="docs/screenshots/csp-tab.png" width="300" alt="CSP tab showing connection status, sync toggle, and Connect to CSP button"> | <img src="docs/screenshots/compact.png" width="230" alt="Compact overlay with color wheel and Pick from screen button"> |
+| <img src="docs/screenshots/csp-tab.png" width="300" alt="OKLab Picker with the CSP tab, color sync switch, and Connect to CSP button"> | <img src="docs/screenshots/compact.png" width="230" alt="OKLab Picker compact overlay with the color wheel and Pick from screen button"> |
 
-## Download and install
+## Download
 
-1. Open the [Releases](https://github.com/Apechi/CSP-OKLAB-Color-Picker/releases/latest) page.
-2. Download **`oklab-picker-v0.1.0-windows-x64.zip`** (recommended) or the
-   standalone **`oklab-picker-v0.1.0-windows-x64.exe`**.
-3. Unzip the archive somewhere you like and run **`oklab-picker.exe`**.
+1. Go to the [Releases](https://github.com/Apechi/CSP-OKLAB-Color-Picker/releases/latest) page.
+2. Download the **`oklab-picker-v0.1.0-windows-x64.zip`** file. This file
+   contains `oklab-picker.exe`, this README, the license, and the changelog. To
+   download only the app, use **`oklab-picker-v0.1.0-windows-x64.exe`**.
+3. Extract the `.zip` file. Start **`oklab-picker.exe`**.
 
-No installer is used and nothing is written to Program Files. The app starts
-pinned near the top-right of your primary monitor.
+OKLab Picker does not use an installer and does not write files to
+`Program Files`. When OKLab Picker starts, the window opens near the top-right
+corner of the primary monitor. OKLab Picker keeps the window above other
+windows by default.
 
-> **Note:** Release binaries are not code-signed. On first launch Windows
-> SmartScreen may show "Windows protected your PC". Choose **More info** →
-> **Run anyway**, or [build from source](#build-from-source) if you prefer.
+> **Note:** The release file does not have a digital signature. When you start
+> the app for the first time, Windows SmartScreen can show the message "Windows
+> protected your PC". Click **More info**, then click **Run anyway**. If you do
+> not want to use the release file, [build from source](#build-from-source).
 
-Each release includes a `SHA256SUMS.txt`. To verify a download in PowerShell:
+Each release has a `SHA256SUMS.txt` file. To check a download in PowerShell,
+run this command and compare the result with the value in `SHA256SUMS.txt`:
 
 ```powershell
 Get-FileHash .\oklab-picker-v0.1.0-windows-x64.zip -Algorithm SHA256
 ```
 
-## Usage
+## How to use OKLab Picker
 
 ### Pick a color
 
-1. Click **Pick from screen**, or press `Ctrl+Alt+C` from any application.
-2. Click the pixel you want. The palette hides while you pick, the color is
-   applied, its hex is copied to the clipboard, and the palette returns.
-3. Right-click or press `Esc` to cancel a pick.
+1. Click **Pick from screen**, or press `Ctrl+Alt+C` in any app.
+2. Click the pixel that you want. OKLab Picker hides the window while you pick.
+   After you click, OKLab Picker applies the color, copies the hex value to the
+   clipboard, and shows the window again.
+3. To cancel the pick, right-click or press `Esc`.
 
-If another application already owns `Ctrl+Alt+C`, the shortcut hint disappears
-from the button, but **Pick from screen** still works.
+If another app already uses `Ctrl+Alt+C`, the button does not show the
+shortcut. The **Pick from screen** button still works.
 
-### Adjust a color
+### Change a color
 
-- Use the **OKLab** tab to edit Lightness, Chroma, and Hue directly, watching
-  the exact `L / a / b` readout update.
-- Use the **Wheel** tab to drag around the hue ring and inside the
-  chroma/lightness square.
-- Type into the hex field to set a color directly. It updates as you type valid
-  hex and applies on `Enter`; `Esc` reverts your edit.
-- Click the big color swatch, the **Copy** button, or press `Ctrl+C` to copy the
-  current hex.
+- Go to the **OKLab** tab. Move the Lightness, Chroma, and Hue sliders. The
+  `L / a / b` values change as you move the sliders.
+- Go to the **Wheel** tab. Drag on the hue ring to change Hue. Drag in the
+  square to change Lightness and Chroma.
+- Type a color in the hex field. OKLab Picker applies a valid hex value as you
+  type. Press `Enter` to apply the value and leave the field. Press `Esc` to go
+  back to the previous color.
+- To copy the hex value, click the large color swatch, click **Copy**, or press
+  `Ctrl+C`.
 
-### Compact overlay
+### Use the compact overlay
 
-Click the inward-arrows button in the title bar to shrink the palette to just
-the color wheel and **Pick from screen**. Drag the card background or the empty
-corners outside the wheel to move it anywhere, including over Clip Studio
-Paint. Use the outward-arrows button to return to the full picker, or the `X`
-to close. Expanding near a screen edge shifts the window back inside the
-monitor's work area so nothing is cut off.
+Click the button with the arrows that point to the center in the title bar.
+OKLab Picker shows only the color wheel and **Pick from screen**. To move the
+window, drag the background of the card or the empty corners around the wheel.
+To show the full window again, click the button with the arrows that point to
+the edge. Click `X` to close the app.
 
-### Keyboard shortcuts
+You can change from the compact overlay to the full window near an edge of the
+screen. OKLab Picker moves the window into the monitor work area. All controls
+stay on the screen.
+
+### Shortcut keys
 
 | Shortcut | Action |
 |---|---|
-| `Ctrl+Alt+C` | Pick a pixel from anywhere (global hotkey) |
-| `Ctrl+C` | Copy the current hex (when not editing the hex field) |
+| `Ctrl+Alt+C` | Pick a pixel from any app |
+| `Ctrl+C` | Copy the current hex value when you do not edit the hex field |
 | `Enter` | Apply the hex field |
-| `Esc` | Cancel a pick, or revert the hex field |
+| `Esc` | Cancel a pick, or go back to the previous hex value |
 
-### Clip Studio Paint integration
+### Clip Studio Paint
 
-Clip Studio Paint's public SDK only supports filter plugins; it does not expose
-a docked-palette or foreground-color API. OKLab Picker therefore runs as a
-floating companion and talks to CSP through the same local **Companion Mode**
-protocol used by the official mobile companion app.
+Clip Studio Paint (CSP) plugins can only be filters. Clip Studio Paint does not
+have a public method for an app to add a color picker or change the foreground
+color. OKLab Picker is a separate window. It uses Companion Mode, the local
+connection method of the official CSP mobile companion app.
 
-1. In Clip Studio Paint, open **File → Connect to Smartphone** and keep the QR
-   code visible on screen.
-2. In OKLab Picker, open the **CSP** tab and click **Connect to CSP**. The app
-   captures each monitor once per scan pass, finds the QR code, pairs, and
-   saves the session.
-3. While connected and **Sync color to CSP** is on, every color change is sent
-   directly to CSP's currently active color slot (main or sub). Clipboard copy
-   continues to work as usual.
+1. In CSP, click **File** → **Connect to Smartphone**. Keep the QR code on the
+   screen.
+2. In OKLab Picker, click the **CSP** tab. Click **Connect to CSP**. OKLab
+   Picker copies each screen and finds the QR code. Then it connects to CSP and
+   saves the connection. OKLab Picker looks for the QR code for 20 seconds.
+   Click **Cancel** to stop the search.
+3. Make sure that OKLab Picker is connected and **Sync color to CSP** is on.
+   Then each color change goes to the active color in CSP. The active color can
+   be the main color or the sub color. Copy still puts the hex value on the
+   clipboard.
 
-Keep **File → Connect to Smartphone** open while using direct sync. On the next
-launch the app tries the saved pairing once automatically. If CSP was restarted
-or the Companion Mode session changed, pair again with a fresh QR code. Use
-**Disconnect** on the CSP tab to close the current connection.
+Keep **File → Connect to Smartphone** open while you use color sync. When you
+start OKLab Picker again, it tries the saved connection one time. If you closed
+CSP or if the Companion Mode session changed, connect again with a new QR code.
+To close the current connection, click **Disconnect** in the **CSP** tab.
 
-> This integration uses an unofficial protocol based on observed Companion Mode
-> behaviour. It is not affiliated with or endorsed by Celsys, and it may need
-> updating if CSP changes Companion Mode.
+> OKLab Picker uses Companion Mode, but Celsys does not publish the rules of
+> Companion Mode. A CSP update can change these rules. Celsys does not endorse
+> this project, and this project has no affiliation with Celsys.
 
-### About the color model
+### Color model
 
-- Sliders keep the requested OKLCH values. The swatch, hex field, clipboard,
-  and CSP sync always use a real displayable sRGB color; out-of-gamut OKLCH
-  requests are clipped to sRGB.
-- The wheel's hue ring controls Hue. Its inner square controls Lightness
-  (vertical) and Chroma (horizontal) for the selected hue.
+- The sliders keep the OKLCH values that you select. The swatch, hex field,
+  clipboard, and color sync always use a color in the sRGB range. If an OKLCH
+  value is outside the sRGB range, OKLab Picker limits the value to the sRGB
+  range.
+- The hue ring changes Hue. The square changes Lightness from top to bottom and
+  Chroma from left to right for the current hue. At the left edge of the square,
+  the color has no chroma. At the right edge, the color has the largest chroma
+  that sRGB can show for that lightness and hue.
 
-### Where settings are stored
+### Settings and saved data
 
-Settings and the saved pairing live in `%APPDATA%\OKLab Picker`:
+OKLab Picker stores settings and connection data in `%APPDATA%\OKLab Picker`:
 
-- `data\app.ron` — color, recent colors, tab, pin/compact state, and window
-  position (managed by the UI framework).
-- `csp-session.json` — the saved Clip Studio Paint Companion Mode pairing. This
-  file is not encrypted; delete it to forget the pairing.
+- `data\app.ron`: the color, recent colors, tab, color sync setting, pin state,
+  compact overlay state, and window position.
+- `csp-session.json`: the saved Clip Studio Paint Companion Mode connection.
+  OKLab Picker stores this file as plain text. Delete the file to remove the
+  saved connection.
 
 ## System requirements
 
-- **OS:** Windows 10 (version 1607 or newer) or Windows 11, 64-bit.
-- **Graphics:** an OpenGL-capable graphics driver (standard on Windows 10/11).
-- **Clip Studio Paint sync (optional):** desktop Clip Studio Paint with
-  Companion Mode available under **File → Connect to Smartphone**.
-- No runtime, installer, or additional downloads are required.
+- **Operating system**: Windows 10, version 1607 or later, or Windows 11.
+  64-bit.
+- **Graphics**: a graphics driver that supports OpenGL. OKLab Picker uses
+  OpenGL to draw the window.
+- **Clip Studio Paint sync (optional)**: Clip Studio Paint for desktop with
+  Companion Mode. In CSP, the command is **File → Connect to Smartphone**.
+- OKLab Picker does not need other software.
 
-Other platforms are not supported. The code contains non-Windows stubs so it
-can compile for tests, but screen picking, the global hotkey, clipboard copy,
-and CSP integration are Windows-only.
+OKLab Picker supports Windows only. Screen picking, the shortcut key, clipboard
+copy, and Clip Studio Paint sync do not work on macOS or Linux.
 
 ## Build from source
 
-Requires [Rust](https://rustup.rs/) 1.88 or newer on Windows.
+You need [Rust](https://rustup.rs/) 1.88 or later on Windows.
 
 ```sh
 cargo test --locked
 cargo build --release --locked
 ```
 
-The release binary is written to `target\release\oklab-picker.exe`. To run it
-straight from the source tree during development:
+The build writes the app file to `target\release\oklab-picker.exe`. To start
+the app from the source directory, run:
 
 ```sh
 cargo run --release
 ```
 
-`cargo fmt --check` checks formatting. The GitHub Actions CI workflow runs
-formatting, tests, and a release build on pushes and pull requests.
+To check the format of the code, run `cargo fmt --check`. The automated check
+on GitHub runs the format check, the tests, and a release build when you push
+code or open a pull request.
 
 ## Known limitations
 
-- **Windows only.** macOS and Linux are not supported.
-- **sRGB only.** The picker targets standard sRGB; wide-gamut and HDR color
-  spaces are not supported. Out-of-gamut OKLCH requests are clipped to sRGB.
-- **Unofficial CSP integration.** Companion Mode is not a public API. CSP
-  updates can break pairing or sync, and **File → Connect to Smartphone** must
-  stay open while using direct sync.
-- **Unsigned builds.** Release executables are not code-signed, so SmartScreen
-  may warn on first launch.
-- **No installer or auto-update.** Updates are manual downloads from the
-  Releases page.
-- **Global hotkey conflicts.** If another app owns `Ctrl+Alt+C`, the hotkey is
-  unavailable and the **Pick from screen** button must be used instead.
-- **QR scanning captures the screen.** While pairing, the app captures each
-  monitor locally to find the CSP QR code. Nothing is stored or transmitted.
+- **Windows only.** OKLab Picker does not support macOS or Linux.
+- **sRGB only.** OKLab Picker uses sRGB colors only. It does not support wide
+  color ranges or HDR. If an OKLCH value is outside the sRGB range, OKLab
+  Picker limits it to the sRGB range.
+- **Companion Mode is unofficial.** Celsys does not publish Companion Mode. A
+  CSP update can stop the connection or color sync. Keep **File → Connect to
+  Smartphone** open while you use color sync.
+- **No digital signature.** Windows SmartScreen can show a warning the first
+  time that you start the release file.
+- **Manual updates.** OKLab Picker does not have an installer or an automatic
+  update. To update OKLab Picker, download the new release.
+- **Shortcut key conflicts.** If another app uses `Ctrl+Alt+C`, the shortcut
+  key does not work. Use the **Pick from screen** button.
+- **Screen copy when you connect to CSP.** OKLab Picker copies each screen to
+  find the QR code. OKLab Picker does not save or send the copy.
 
-## Contributing
+## Contribute
 
-Contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for
-development setup, project layout, and pull request guidelines. For security
-issues, please follow [SECURITY.md](SECURITY.md). Changes are tracked in
+You can help to improve OKLab Picker. Read [CONTRIBUTING.md](CONTRIBUTING.md)
+for build steps, the source file layout, and pull request rules. For security
+problems, read [SECURITY.md](SECURITY.md). For the change history, read
 [CHANGELOG.md](CHANGELOG.md).
 
 ## License
 
 [MIT](LICENSE) © 2026 Apechi
 
-## Acknowledgments
+## Credits
 
-- [OKLab](https://bottosson.github.io/posts/oklab/) by Björn Ottosson — the
-  perceptual color space this picker is built around.
-- [egui / eframe](https://github.com/emilk/egui) — the immediate-mode GUI
-  framework used for the interface.
-- [rqrr](https://github.com/WanzenBug/rqrr) — QR code detection for pairing.
-- [qrcode](https://github.com/kennytm/qrcode-rust) — used in tests to generate
-  QR codes for decoder coverage.
+- [OKLab](https://bottosson.github.io/posts/oklab/) by Björn Ottosson. OKLab
+  Picker uses this color model.
+- [egui / eframe](https://github.com/emilk/egui). OKLab Picker uses egui and
+  eframe to draw the window.
+- [rqrr](https://github.com/WanzenBug/rqrr). OKLab Picker uses this library to
+  find QR codes.
+- [qrcode](https://github.com/kennytm/qrcode-rust). The tests use this library
+  to make QR codes for the QR decoder.
 - Clip Studio Paint is a trademark of Celsys, Inc. This project is an
-  independent, unofficial companion and is not affiliated with or endorsed by
-  Celsys.
+  independent project. Celsys does not endorse this project, and this project
+  has no affiliation with Celsys.
