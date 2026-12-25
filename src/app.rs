@@ -174,9 +174,12 @@ struct CopyFeedback {
 /// Manual window drag state, measured in egui points.
 #[derive(Clone, Copy)]
 struct WindowDrag {
-    /// Cursor position minus the window's outer top-left when the drag began.
+    /// Mouse: cursor position minus the window's outer top-left.
+    /// Touch/pen: window-local press position.
     grab_offset: Vec2,
     last_target: Pos2,
+    /// Touch/pen events carry window-local coordinates and do not move the OS cursor.
+    touch: bool,
 }
 
 fn native_window_handle(
@@ -498,25 +501,33 @@ impl PickerApp {
         else {
             return;
         };
-        let ppp = ctx.pixels_per_point();
-        let cursor = platform::cursor_position()
-            .map(|[x, y]| Pos2::new(x / ppp, y / ppp))
-            .or_else(|| {
-                ctx.input(|input| input.pointer.latest_pos())
-                    .map(|pointer| outer + pointer.to_vec2())
-            });
-        let Some(cursor) = cursor else {
-            return;
-        };
+        let touch = ctx.input(|input| input.any_touches());
         // Anchor at the original press so crossing egui's drag threshold does not
-        // leave a gap between the cursor and the window.
-        let grab_offset = ctx
-            .input(|input| input.pointer.press_origin())
-            .map(|origin| origin.to_vec2())
-            .unwrap_or(cursor - outer);
+        // leave a gap between the pointer and the window.
+        let press_origin = ctx.input(|input| input.pointer.press_origin());
+        let grab_offset = if touch {
+            let Some(origin) =
+                press_origin.or_else(|| ctx.input(|input| input.pointer.latest_pos()))
+            else {
+                return;
+            };
+            origin.to_vec2()
+        } else {
+            let cursor = platform::cursor_position()
+                .map(|[x, y]| Pos2::new(x / ctx.pixels_per_point(), y / ctx.pixels_per_point()));
+            let Some(cursor) =
+                cursor.or_else(|| press_origin.map(|origin| outer + origin.to_vec2()))
+            else {
+                return;
+            };
+            press_origin
+                .map(|origin| origin.to_vec2())
+                .unwrap_or(cursor - outer)
+        };
         self.window_drag = Some(WindowDrag {
             grab_offset,
             last_target: outer,
+            touch,
         });
     }
 
@@ -527,6 +538,36 @@ impl PickerApp {
             return;
         };
         let primary_down = ctx.input(|input| input.pointer.primary_down());
+
+        if drag.touch {
+            let (moved, pointer, outer) = ctx.input(|input| {
+                let moved = input
+                    .events
+                    .iter()
+                    .any(|event| matches!(event, egui::Event::PointerMoved(_)));
+                (
+                    moved,
+                    input.pointer.latest_pos(),
+                    input.viewport().outer_rect.map(|rect| rect.min),
+                )
+            });
+            // Only react to new pointer movement: after the window moves, the last
+            // local pointer position is stale until the next touch/pen event.
+            if moved {
+                if let (Some(pointer), Some(outer)) = (pointer, outer) {
+                    let target = outer + (pointer.to_vec2() - drag.grab_offset);
+                    if (target.x - drag.last_target.x).abs() >= 0.5
+                        || (target.y - drag.last_target.y).abs() >= 0.5
+                    {
+                        drag.last_target = target;
+                        ctx.send_viewport_cmd(ViewportCommand::OuterPosition(target));
+                        ctx.request_repaint();
+                    }
+                }
+            }
+            self.window_drag = primary_down.then_some(drag);
+            return;
+        }
 
         let ppp = ctx.pixels_per_point();
         let cursor = platform::cursor_position()

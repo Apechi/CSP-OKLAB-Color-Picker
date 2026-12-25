@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-25
+
+### Fixed
+
+- Pen and touch drags now follow the pointer's window-local coordinates instead
+  of the OS mouse cursor. Dragging with a pen display moves the window smoothly
+  instead of teleporting to the mouse cursor position.
+
 ## [0.1.1] - 2026-12-24
 
 ### Fixed
@@ -45,6 +53,7 @@ First public release.
 - GitHub Actions CI (format, tests, release build) and a tag-triggered release
   workflow that packages Windows assets with SHA-256 checksums.
 
-[Unreleased]: https://github.com/Apechi/CSP-OKLAB-Color-Picker/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/Apechi/CSP-OKLAB-Color-Picker/compare/v0.1.2...HEAD
+[0.1.2]: https://github.com/Apechi/CSP-OKLAB-Color-Picker/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/Apechi/CSP-OKLAB-Color-Picker/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/Apechi/CSP-OKLAB-Color-Picker/releases/tag/v0.1.0
