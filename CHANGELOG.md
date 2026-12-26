@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Android overlay app in `android/` (package `com.apechi.oklabpicker`). It is
+  an overlay-only port with the OKLab and Wheel tabs, hex input, Copy, recent
+  colors, compact mode, automatic compact layout on short screens, and **Pick
+  from screen** through Android's MediaProjection API. Copied hex values omit
+  the leading `#`. It does not include Clip Studio Paint sync. The app saves
+  the color, recent colors, tab, compact state, and overlay position.
+- JVM unit tests for the ported OKLab/OKLCH color math and hex parsing.
+
 ## [0.2.0] - 2026-12-26
 
 ### Added

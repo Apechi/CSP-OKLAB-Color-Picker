@@ -3,11 +3,13 @@
 [![CI](https://github.com/Apechi/CSP-OKLAB-Color-Picker/actions/workflows/ci.yml/badge.svg)](https://github.com/Apechi/CSP-OKLAB-Color-Picker/actions/workflows/ci.yml)
 [![GitHub release](https://img.shields.io/github/v/release/Apechi/CSP-OKLAB-Color-Picker)](https://github.com/Apechi/CSP-OKLAB-Color-Picker/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-![Platform: Windows](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-lightgrey)
+![Platform: Windows 10 | 11 | Android](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011%20%7C%20Android%208%2B-lightgrey)
 
-OKLab Picker is a color picker for Windows. It has a color wheel and OKLab
-sliders. It can send colors directly to Clip Studio Paint. OKLab Picker comes as
-one `.exe` file. You do not need an installer or a runtime.
+OKLab Picker is a color picker for Windows and Android. It has a color wheel
+and OKLab sliders. On Windows, it can send colors directly to Clip Studio
+Paint and comes as one `.exe` file. On Android, it is a floating overlay app
+that stays above other apps. To build and use the Android app, read
+[android/README.md](android/README.md).
 
 <p align="center">
   <img src="docs/screenshots/oklab-tab.png" width="270" alt="OKLab Picker with the OKLab tab, three sliders, and recent colors">
@@ -28,8 +30,9 @@ Use OKLab Picker to:
 - Change saturation in equal steps. Chroma is separate from Lightness.
 - Apply an exact color. Use the sliders, the `L / a / b` values, or the hex
   field.
-- Pick a color from the screen with `Ctrl+Alt+C`.
-- Keep the color in sync with Clip Studio Paint in both directions.
+- Pick a color from the screen with `Ctrl+Alt+C` on Windows, or with **Pick
+  from screen** on Android.
+- Keep the color in sync with Clip Studio Paint in both directions on Windows.
 - Keep the window above other windows. Use the compact overlay when you need
   only the color wheel.
 
@@ -60,8 +63,12 @@ OKLab Picker is for artists. Open the app, pick a color, and use it.
   the pin button to turn this feature on or off.
 - **Saved settings**: OKLab Picker saves your color, recent colors, tab, color
   sync setting, compact overlay state, pin state, and window position.
-- **One file**: OKLab Picker is one `.exe` file. It does not have an installer,
-  a runtime, or a background service.
+- **One file**: OKLab Picker is one `.exe` file on Windows. It does not have an
+  installer, a runtime, or a background service.
+- **Android overlay app**: A floating Android app with the OKLab and Wheel tabs,
+  hex field, Copy, recent colors, compact mode, and **Pick from screen**. It
+  copies hex digits without `#` on Android. It does not include Clip Studio
+  Paint sync. See [android/README.md](android/README.md).
 
 ## Screenshots
 
@@ -86,6 +93,9 @@ windows by default.
 > the app for the first time, Windows SmartScreen can show the message "Windows
 > protected your PC". Click **More info**, then click **Run anyway**. If you do
 > not want to use the release file, [build from source](#build-from-source).
+
+The Windows release does not include the Android app. Build the Android app
+from source with the steps in [android/README.md](android/README.md).
 
 Each release has a `SHA256SUMS.txt` file. To check a download in PowerShell,
 run this command and compare the result with the value in `SHA256SUMS.txt`:
@@ -197,10 +207,14 @@ OKLab Picker stores settings and connection data in `%APPDATA%\OKLab Picker`:
   OpenGL to draw the window.
 - **Clip Studio Paint sync (optional)**: Clip Studio Paint for desktop with
   Companion Mode. In CSP, the command is **File → Connect to Smartphone**.
+- **Android app (optional)**: Android 8.0 or later. You must allow the app to
+  display over other apps. Android asks for screen-capture approval each time
+  that you use **Pick from screen**.
 - OKLab Picker does not need other software.
 
-OKLab Picker supports Windows only. Screen picking, the shortcut key, clipboard
-copy, and Clip Studio Paint sync do not work on macOS or Linux.
+The Windows app supports Windows 10 and Windows 11. It does not support macOS
+or Linux. The Android app does not include Clip Studio Paint sync, the
+`Ctrl+Alt+C` shortcut, or the pin button.
 
 ## Build from source
 
@@ -222,9 +236,27 @@ To check the format of the code, run `cargo fmt --check`. The automated check
 on GitHub runs the format check, the tests, and a release build when you push
 code or open a pull request.
 
+### Android app
+
+You need JDK 17 or later and Android SDK Platform 37. From the `android`
+folder, run:
+
+```sh
+./gradlew :app:testDebugUnitTest :app:assembleDebug
+```
+
+On Windows, use `gradlew.bat`. The APK is written to
+`android/app/build/outputs/apk/debug/app-debug.apk`. Read
+[android/README.md](android/README.md) for install steps and details.
+
 ## Known limitations
 
-- **Windows only.** OKLab Picker does not support macOS or Linux.
+- **Desktop platforms.** The Windows app supports Windows 10 and Windows 11
+  only. It does not support macOS or Linux.
+- **Android app limits.** The Android app does not connect to Clip Studio
+  Paint. Android asks for screen-capture approval on each pick. Apps that
+  block screen capture show black pixels. Android has no global hotkey, so use
+  the **Pick from screen** button or the notification action.
 - **sRGB only.** OKLab Picker uses sRGB colors only. It does not support wide
   color ranges or HDR. If an OKLCH value is outside the sRGB range, OKLab
   Picker limits it to the sRGB range.
@@ -257,6 +289,8 @@ problems, read [SECURITY.md](SECURITY.md). For the change history, read
   Picker uses this color model.
 - [egui / eframe](https://github.com/emilk/egui). OKLab Picker uses egui and
   eframe to draw the window.
+- [Jetpack Compose](https://developer.android.com/compose). The Android app uses
+  Compose to draw its interface.
 - [rqrr](https://github.com/WanzenBug/rqrr). OKLab Picker uses this library to
   find QR codes.
 - [qrcode](https://github.com/kennytm/qrcode-rust). The tests use this library

@@ -7,9 +7,9 @@ suggestions, and focused pull requests are welcome.
 
 - Search the [existing issues](https://github.com/Apechi/CSP-OKLAB-Color-Picker/issues)
   before opening a new one.
-- Use the issue templates. For bug reports, include your Windows version, the
-  app version, whether you used a release binary or built from source, and
-  clear steps to reproduce.
+- Use the issue templates. For bug reports, include your OS and version (for
+  example Windows 11 or Android 16 with the device model), the app version,
+  whether you used a release or built from source, and clear steps to reproduce.
 - If the problem involves Clip Studio Paint, mention your CSP version and
   whether it happens while pairing, while connected, or with direct sync.
 - **Never attach `csp-session.json`, a pairing QR code, or screenshots that
@@ -19,7 +19,7 @@ suggestions, and focused pull requests are welcome.
 
 ## Development setup
 
-OKLab Picker targets Windows 10/11 and requires Rust 1.88 or newer.
+The Windows app targets Windows 10/11 and requires Rust 1.88 or newer.
 
 ```powershell
 # Run the app from source
@@ -37,6 +37,20 @@ cargo build --release --locked
 
 The binary is written to `target\release\oklab-picker.exe`.
 
+The Android app lives in `android/`. It needs JDK 17 or newer and Android SDK
+Platform 37. From the `android` folder:
+
+```sh
+# Windows
+gradlew.bat :app:testDebugUnitTest :app:assembleDebug
+
+# Linux or macOS
+./gradlew :app:testDebugUnitTest :app:assembleDebug
+```
+
+The debug APK is written to `android/app/build/outputs/apk/debug/app-debug.apk`.
+Read `android/README.md` for Android install steps and details.
+
 ### Project layout
 
 | Path | Purpose |
@@ -48,6 +62,13 @@ The binary is written to `target\release\oklab-picker.exe`.
 | `src/csp/protocol.rs` | Companion Mode framing, QR payload decoding, auth helpers |
 | `src/csp/scan.rs` | GDI screen capture and QR detection |
 | `src/csp/worker.rs` | Background connection worker, pairing, heartbeats, color push |
+| `android/app/.../color/Color.kt` | Android port of the OKLab/OKLCH color math and hex parsing |
+| `android/app/.../overlay/` | Compose overlay UI, wheel rendering, theme |
+| `android/app/.../state/PickerController.kt` | Saved color, recent colors, tab, compact state |
+| `android/app/.../OverlayService.kt` | Android foreground service, overlay window, clipboard, notification, pick flow |
+| `android/app/.../pick/` | MediaProjection consent, capture, fullscreen loupe picker |
+| `android/app/.../MainActivity.kt` | Android launcher, permissions, start/stop controls |
+| `android/app/src/test/.../ColorTest.kt` | JVM tests for the Android color math port |
 
 ## Pull request guidelines
 
@@ -55,7 +76,11 @@ The binary is written to `target\release\oklab-picker.exe`.
 - Preserve the existing behavior and visual style unless the change is
   explicitly about them.
 - Run `cargo fmt --check`, `cargo test --locked`, and `cargo build --release --locked`
-  before opening a pull request.
+  before opening a pull request. For Android changes, also run
+  `gradlew.bat :app:testDebugUnitTest :app:assembleDebug` (or
+  `./gradlew` on Linux and macOS). Note that Android overlay, clipboard, IME,
+  and screen-capture behavior needs a device or emulator check in addition to
+  the JVM unit tests.
 - Add or update tests when you change color conversion, protocol handling, or
   QR decoding logic.
 - Include before/after screenshots for UI changes.
