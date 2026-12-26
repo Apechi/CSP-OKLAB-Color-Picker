@@ -29,7 +29,7 @@ Use OKLab Picker to:
 - Apply an exact color. Use the sliders, the `L / a / b` values, or the hex
   field.
 - Pick a color from the screen with `Ctrl+Alt+C`.
-- Send colors to Clip Studio Paint while you work.
+- Keep the color in sync with Clip Studio Paint in both directions.
 - Keep the window above other windows. Use the compact overlay when you need
   only the color wheel.
 
@@ -43,8 +43,8 @@ OKLab Picker is for artists. Open the app, pick a color, and use it.
     values. You edit colors in OKLCH, a form of OKLab.
   - **Wheel**: Use a hue ring and a square. The square shows Lightness from top
     to bottom and Chroma from left to right.
-  - **CSP**: Connect to Clip Studio Paint (CSP). OKLab Picker sends each color
-    change to the active color in CSP.
+  - **CSP**: Connect to Clip Studio Paint (CSP). Color changes go to CSP, and
+    color changes that you make in CSP update OKLab Picker.
 - **Pick from screen**: Click **Pick from screen** or press `Ctrl+Alt+C` in any
   app. Then click a pixel on the screen. OKLab Picker copies the hex value to
   the clipboard and shows the window again. To cancel, right-click or press
@@ -72,9 +72,9 @@ OKLab Picker is for artists. Open the app, pick a color, and use it.
 ## Download
 
 1. Go to the [Releases](https://github.com/Apechi/CSP-OKLAB-Color-Picker/releases/latest) page.
-2. Download the **`oklab-picker-v0.1.2-windows-x64.zip`** file. This file
+2. Download the **`oklab-picker-v0.2.0-windows-x64.zip`** file. This file
    contains `oklab-picker.exe`, this README, the license, and the changelog. To
-   download only the app, use **`oklab-picker-v0.1.2-windows-x64.exe`**.
+   download only the app, use **`oklab-picker-v0.2.0-windows-x64.exe`**.
 3. Extract the `.zip` file. Start **`oklab-picker.exe`**.
 
 OKLab Picker does not use an installer and does not write files to
@@ -91,7 +91,7 @@ Each release has a `SHA256SUMS.txt` file. To check a download in PowerShell,
 run this command and compare the result with the value in `SHA256SUMS.txt`:
 
 ```powershell
-Get-FileHash .\oklab-picker-v0.1.2-windows-x64.zip -Algorithm SHA256
+Get-FileHash .\oklab-picker-v0.2.0-windows-x64.zip -Algorithm SHA256
 ```
 
 ## How to use OKLab Picker
@@ -153,9 +153,10 @@ connection method of the official CSP mobile companion app.
    Picker copies each screen and finds the QR code. Then it connects to CSP and
    saves the connection. OKLab Picker looks for the QR code for 20 seconds.
    Click **Cancel** to stop the search.
-3. Make sure that OKLab Picker is connected and **Sync color to CSP** is on.
-   Then each color change goes to the active color in CSP. The active color can
-   be the main color or the sub color. Copy still puts the hex value on the
+3. Make sure that OKLab Picker is connected and **Sync color with CSP** is on.
+   Then each color change goes to the active color in CSP, and each color
+   change that you make in CSP updates OKLab Picker. The active color can be
+   the main color or the sub color. Copy still puts the hex value on the
    clipboard.
 
 Keep **File → Connect to Smartphone** open while you use color sync. When you

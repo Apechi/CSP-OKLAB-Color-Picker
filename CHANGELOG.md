@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-26
+
+### Added
+
+- Two-way Clip Studio Paint color sync. CSP color changes now update OKLab
+  Picker, including changes to the active main or sub color slot, while local
+  picker changes continue to update CSP.
+
+### Fixed
+
+- Pen-display dragging no longer jitters. Pen and touch drags track the
+  absolute pointer in screen pixels and move the window synchronously, instead
+  of combining window-local coordinates with asynchronous window moves.
+
 ## [0.1.2] - 2026-12-25
 
 ### Fixed
@@ -53,7 +67,8 @@ First public release.
 - GitHub Actions CI (format, tests, release build) and a tag-triggered release
   workflow that packages Windows assets with SHA-256 checksums.
 
-[Unreleased]: https://github.com/Apechi/CSP-OKLAB-Color-Picker/compare/v0.1.2...HEAD
+[Unreleased]: https://github.com/Apechi/CSP-OKLAB-Color-Picker/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/Apechi/CSP-OKLAB-Color-Picker/compare/v0.1.2...v0.2.0
 [0.1.2]: https://github.com/Apechi/CSP-OKLAB-Color-Picker/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/Apechi/CSP-OKLAB-Color-Picker/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/Apechi/CSP-OKLAB-Color-Picker/releases/tag/v0.1.0

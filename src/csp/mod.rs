@@ -4,4 +4,4 @@ mod protocol;
 mod scan;
 mod worker;
 
-pub use worker::{spawn, CspCommand, CspStatus};
+pub use worker::{spawn, CspCommand, CspEvent, CspStatus};

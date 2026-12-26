@@ -1,6 +1,6 @@
 [package]
 name = "oklab-picker"
-version = "0.1.2"
+version = "0.2.0"
 edition = "2021"
 rust-version = "1.88"
 description = "A compact, always-on-top OKLab/OKLCH color picker for Windows with direct Clip Studio Paint color sync"

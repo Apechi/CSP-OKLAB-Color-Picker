@@ -177,6 +177,69 @@ pub fn rgb_to_csp_hsv(rgb: [u8; 3]) -> (u64, u64, u64) {
     (scale(h), scale(s), scale(v))
 }
 
+pub fn csp_hsv_to_rgb(h: u64, s: u64, v: u64) -> [u8; 3] {
+    let scale = |value: u64| (value.min(MAX_U32 as u64) as f64 / MAX_U32).clamp(0.0, 1.0);
+    let hue = scale(h).rem_euclid(1.0) * 6.0;
+    let sat = scale(s);
+    let val = scale(v);
+    let chroma = val * sat;
+    let x = chroma * (1.0 - (hue % 2.0 - 1.0).abs());
+    let m = val - chroma;
+    let (r, g, b) = match hue as u32 {
+        0 => (chroma, x, 0.0),
+        1 => (x, chroma, 0.0),
+        2 => (0.0, chroma, x),
+        3 => (0.0, x, chroma),
+        4 => (x, 0.0, chroma),
+        _ => (chroma, 0.0, x),
+    };
+    [
+        ((r + m).clamp(0.0, 1.0) * 255.0).round() as u8,
+        ((g + m).clamp(0.0, 1.0) * 255.0).round() as u8,
+        ((b + m).clamp(0.0, 1.0) * 255.0).round() as u8,
+    ]
+}
+
+fn csp_u32_field(detail: &Value, key: &str) -> Option<u64> {
+    detail
+        .get(key)
+        .and_then(Value::as_u64)
+        .map(|value| value.min(MAX_U32 as u64))
+}
+
+fn csp_rgb_field(value: u64) -> u8 {
+    ((value.min(MAX_U32 as u64) as f64 / MAX_U32) * 255.0).round() as u8
+}
+
+/// Reads the active main/sub color from a `SyncColorCircleUIState` payload.
+pub fn color_from_circle_state(detail: &Value) -> Option<[u8; 3]> {
+    let index = detail
+        .get("CurrentColorIndex")
+        .and_then(Value::as_u64)
+        .unwrap_or(0)
+        .min(1);
+    let prefix = if index == 1 {
+        "HSVColorSub"
+    } else {
+        "HSVColorMain"
+    };
+    let read_hsv = |prefix: &str| {
+        Some((
+            csp_u32_field(detail, &format!("{prefix}H"))?,
+            csp_u32_field(detail, &format!("{prefix}S"))?,
+            csp_u32_field(detail, &format!("{prefix}V"))?,
+        ))
+    };
+    if let Some((h, s, v)) = read_hsv(prefix).or_else(|| read_hsv("HSVColor")) {
+        return Some(csp_hsv_to_rgb(h, s, v));
+    }
+    Some([
+        csp_rgb_field(csp_u32_field(detail, "CurrentColorRed")?),
+        csp_rgb_field(csp_u32_field(detail, "CurrentColorGreen")?),
+        csp_rgb_field(csp_u32_field(detail, "CurrentColorBlue")?),
+    ])
+}
+
 pub fn build_command(command: &str, serial: u32, detail: &str) -> Vec<u8> {
     let body = format!(
         "$tcp_remote_command_protocol_version=1.0\x1e$command={command}\x1e$serial={serial}\x1e$detail={detail}\x1e"
@@ -409,5 +472,38 @@ mod tests {
         );
         let (_, s, v) = rgb_to_csp_hsv([0, 0, 0]);
         assert_eq!((s, v), (0, 0));
+    }
+
+    #[test]
+    fn csp_hsv_roundtrip_is_exact_for_8bit_colors() {
+        for rgb in [
+            [0, 0, 0],
+            [255, 255, 255],
+            [255, 0, 0],
+            [0, 255, 0],
+            [0, 0, 255],
+            [0x4C, 0x8D, 0xF6],
+            [0x7A, 0x31, 0xC4],
+            [0x12, 0x9E, 0x77],
+        ] {
+            let (h, s, v) = rgb_to_csp_hsv(rgb);
+            assert_eq!(csp_hsv_to_rgb(h, s, v), rgb);
+        }
+    }
+
+    #[test]
+    fn reads_active_slot_color_from_circle_state() {
+        let (red_h, red_s, red_v) = rgb_to_csp_hsv([255, 0, 0]);
+        let (blue_h, blue_s, blue_v) = rgb_to_csp_hsv([0, 0, 255]);
+        let mut state = json!({
+            "CurrentColorIndex": 1,
+            "HSVColorMainH": red_h, "HSVColorMainS": red_s, "HSVColorMainV": red_v,
+            "HSVColorSubH": blue_h, "HSVColorSubS": blue_s, "HSVColorSubV": blue_v,
+        });
+        assert_eq!(color_from_circle_state(&state), Some([0, 0, 255]));
+
+        state["CurrentColorIndex"] = json!(0);
+        assert_eq!(color_from_circle_state(&state), Some([255, 0, 0]));
+        assert_eq!(color_from_circle_state(&json!({})), None);
     }
 }

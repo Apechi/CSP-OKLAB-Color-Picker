@@ -13,8 +13,9 @@ use std::time::{Duration, Instant};
 use serde_json::{json, Value};
 
 use super::protocol::{
-    self, build_command, decode_qr_url, make_new_password, obfuscate_auth, parse_messages,
-    rgb_to_csp_hsv, Message, MessageKind, Session, RECONNECT_MARKER, STALE_COLOR_STATE,
+    self, build_command, color_from_circle_state, decode_qr_url, make_new_password, obfuscate_auth,
+    parse_messages, rgb_to_csp_hsv, Message, MessageKind, Session, RECONNECT_MARKER,
+    STALE_COLOR_STATE,
 };
 use super::scan;
 
@@ -27,6 +28,12 @@ pub enum CspStatus {
     Error(String),
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum CspEvent {
+    Status(CspStatus),
+    Color([u8; 3]),
+}
+
 #[derive(Debug, Clone)]
 pub enum CspCommand {
     Pair,
@@ -36,14 +43,14 @@ pub enum CspCommand {
     Shutdown,
 }
 
-pub fn spawn(ctx: eframe::egui::Context) -> (Sender<CspCommand>, Receiver<CspStatus>) {
+pub fn spawn(ctx: eframe::egui::Context) -> (Sender<CspCommand>, Receiver<CspEvent>) {
     let (command_tx, command_rx) = mpsc::channel();
-    let (status_tx, status_rx) = mpsc::channel();
-    thread::spawn(move || run_worker(command_rx, status_tx, ctx));
-    (command_tx, status_rx)
+    let (event_tx, event_rx) = mpsc::channel();
+    thread::spawn(move || run_worker(command_rx, event_tx, ctx));
+    (command_tx, event_rx)
 }
 
-const HEARTBEAT_INTERVAL: Duration = Duration::from_millis(1500);
+const HEARTBEAT_INTERVAL: Duration = Duration::from_millis(500);
 const HEARTBEAT_TIMEOUT: Duration = Duration::from_millis(1800);
 const COLOR_TIMEOUT: Duration = Duration::from_millis(1500);
 const AUTH_TIMEOUT: Duration = Duration::from_secs(5);
@@ -59,6 +66,8 @@ struct Conn {
     serial: u32,
     /// CSP color slot: 0 = main/foreground, 1 = sub/background.
     slot: u8,
+    /// Colors reported by CSP state sync responses, waiting to reach the UI.
+    incoming_colors: Vec<[u8; 3]>,
 }
 
 impl Conn {
@@ -70,6 +79,7 @@ impl Conn {
             recv_buf: Vec::new(),
             serial: 0,
             slot: 0,
+            incoming_colors: Vec::new(),
         })
     }
 
@@ -80,6 +90,11 @@ impl Conn {
             .and_then(Value::as_u64)
         {
             self.slot = index.min(1) as u8;
+        }
+        if let Some(rgb) = color_from_circle_state(&message.detail) {
+            if self.incoming_colors.last().copied() != Some(rgb) {
+                self.incoming_colors.push(rgb);
+            }
         }
     }
 
@@ -96,11 +111,16 @@ impl Conn {
     fn read_until(&mut self, expected: u32, timeout: Duration) -> Result<Message, String> {
         let deadline = Instant::now() + timeout;
         loop {
-            for message in parse_messages(&mut self.recv_buf) {
+            let messages = parse_messages(&mut self.recv_buf);
+            let mut expected_message = None;
+            for message in messages {
                 self.absorb(&message);
-                if message.serial == expected {
-                    return Ok(message);
+                if expected_message.is_none() && message.serial == expected {
+                    expected_message = Some(message);
                 }
+            }
+            if let Some(message) = expected_message {
+                return Ok(message);
             }
 
             let remaining = deadline.saturating_duration_since(Instant::now());
@@ -267,14 +287,14 @@ fn reconnect_with_session(session: &mut Session) -> Result<Conn, String> {
 
 fn run_worker(
     commands: Receiver<CspCommand>,
-    statuses: Sender<CspStatus>,
+    events: Sender<CspEvent>,
     ctx: eframe::egui::Context,
 ) {
     let mut status = CspStatus::Disconnected;
     let mut set_status = |next: CspStatus, status: &mut CspStatus| {
         if *status != next {
             *status = next.clone();
-            let _ = statuses.send(next);
+            let _ = events.send(CspEvent::Status(next));
             ctx.request_repaint();
         }
     };
@@ -290,7 +310,8 @@ fn run_worker(
     if let Some(session) = initial_session.as_mut() {
         set_status(CspStatus::Connecting, &mut status);
         match reconnect_with_session(session) {
-            Ok(connected) => {
+            Ok(mut connected) => {
+                connected.incoming_colors.clear();
                 conn = Some(connected);
                 next_heartbeat = Instant::now() + HEARTBEAT_INTERVAL;
                 set_status(CspStatus::Connected, &mut status);
@@ -303,7 +324,7 @@ fn run_worker(
             }
         }
     } else {
-        let _ = statuses.send(CspStatus::Disconnected);
+        let _ = events.send(CspEvent::Status(CspStatus::Disconnected));
         ctx.request_repaint();
     }
 
@@ -327,8 +348,9 @@ fn run_worker(
                         next_scan = now;
                         set_status(CspStatus::Connecting, &mut status);
                         match pair_with_url(&url) {
-                            Ok((connected, session)) => {
+                            Ok((mut connected, session)) => {
                                 protocol::save_session(&session);
+                                connected.incoming_colors.clear();
                                 conn = Some(connected);
                                 next_heartbeat = Instant::now() + HEARTBEAT_INTERVAL;
                                 set_status(CspStatus::Connected, &mut status);
@@ -410,6 +432,7 @@ fn run_worker(
                 }
             }
         }
+        flush_incoming_colors(&mut conn, &events, &ctx);
 
         // ---- Keep-alive -------------------------------------------------
         if conn.is_some() && Instant::now() >= next_heartbeat {
@@ -428,6 +451,20 @@ fn run_worker(
             } else {
                 next_heartbeat = Instant::now() + HEARTBEAT_INTERVAL;
             }
+            flush_incoming_colors(&mut conn, &events, &ctx);
+        }
+    }
+}
+
+fn flush_incoming_colors(
+    conn: &mut Option<Conn>,
+    events: &Sender<CspEvent>,
+    ctx: &eframe::egui::Context,
+) {
+    if let Some(active) = conn.as_mut() {
+        for rgb in active.incoming_colors.drain(..) {
+            let _ = events.send(CspEvent::Color(rgb));
+            ctx.request_repaint();
         }
     }
 }
@@ -528,7 +565,9 @@ mod tests {
                         "Authenticate" => {
                             r#"{"RemoteCommandSpecVersionOfServer":"G#1:2022.12","IsQuickAccessAvailable":true}"#
                         }
-                        "SyncColorCircleUIState" => r#"{"CurrentColorIndex":1}"#,
+                        "SyncColorCircleUIState" => {
+                            r#"{"CurrentColorIndex":1,"HSVColorMainH":0,"HSVColorMainS":0,"HSVColorMainV":0,"HSVColorSubH":2863311530,"HSVColorSubS":4294967295,"HSVColorSubV":4294967295}"#
+                        }
                         _ => "{}",
                     };
                     let reply = server_reply(&message.command, message.serial, detail);
@@ -558,10 +597,20 @@ mod tests {
         let mut conn = connect_session(&mut session, false, &candidates).expect("connect");
         assert_ne!(session.password, "pair-password");
         assert_eq!(conn.slot, 1, "slot from SyncColorCircleUIState");
+        assert_eq!(
+            conn.incoming_colors.last().copied(),
+            Some([0, 0, 255]),
+            "active sub color from SyncColorCircleUIState"
+        );
 
         let rgb = [0x56, 0x00, 0xD8];
         conn.set_color(rgb).expect("set color");
         conn.heartbeat().expect("heartbeat");
+        assert_eq!(
+            conn.incoming_colors.last().copied(),
+            Some([0, 0, 255]),
+            "heartbeat keeps reporting the CSP color"
+        );
         drop(conn);
 
         server.join().expect("mock server exit");

@@ -19,7 +19,7 @@ mod imp {
     use std::cell::RefCell;
     use std::ffi::c_void;
     use std::ptr;
-    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
     use std::sync::mpsc::Sender;
     use std::sync::Arc;
     use std::thread;
@@ -38,6 +38,14 @@ mod imp {
     type Lparam = isize;
     type Lresult = isize;
     type HookProc = Option<unsafe extern "system" fn(i32, Wparam, Lparam) -> Lresult>;
+    type SubclassProc =
+        Option<unsafe extern "system" fn(Hwnd, Uint, Wparam, Lparam, usize, usize) -> Lresult>;
+
+    static TRACKED_POINTER: AtomicU64 = AtomicU64::new(0);
+    static POINTER_POS: AtomicU64 = AtomicU64::new(0);
+    static POINTER_VALID: AtomicBool = AtomicBool::new(false);
+    static PRESS_POS: AtomicU64 = AtomicU64::new(0);
+    static PRESS_VALID: AtomicBool = AtomicBool::new(false);
 
     #[repr(C)]
     #[derive(Clone, Copy, Default)]
@@ -61,6 +69,26 @@ mod imp {
         rc_monitor: Rect,
         rc_work: Rect,
         dw_flags: Dword,
+    }
+
+    #[repr(C)]
+    struct PointerInfo {
+        pointer_type: i32,
+        pointer_id: u32,
+        frame_id: u32,
+        pointer_flags: u32,
+        source_device: Handle,
+        hwnd_target: Hwnd,
+        pt_pixel_location: Point,
+        pt_himetric_location: Point,
+        pt_pixel_location_raw: Point,
+        pt_himetric_location_raw: Point,
+        dw_time: Dword,
+        history_count: u32,
+        input_data: i32,
+        dw_key_states: Dword,
+        performance_count: u64,
+        button_change_type: i32,
     }
 
     #[repr(C)]
@@ -101,6 +129,16 @@ mod imp {
         fn GetSystemMetrics(index: i32) -> i32;
         fn GetDpiForSystem() -> Uint;
         fn GetWindowRect(hwnd: Hwnd, rect: *mut Rect) -> Bool;
+        fn SetWindowPos(
+            hwnd: Hwnd,
+            insert_after: Hwnd,
+            x: i32,
+            y: i32,
+            cx: i32,
+            cy: i32,
+            flags: Uint,
+        ) -> Bool;
+        fn GetPointerInfo(pointer_id: u32, pointer_info: *mut PointerInfo) -> Bool;
         fn MonitorFromWindow(hwnd: Hwnd, flags: Uint) -> Hmonitor;
         fn GetMonitorInfoW(monitor: Hmonitor, info: *mut MonitorInfo) -> Bool;
         fn SystemParametersInfoW(
@@ -118,6 +156,12 @@ mod imp {
     #[link(name = "gdi32")]
     extern "system" {
         fn GetPixel(hdc: Hdc, x: i32, y: i32) -> u32;
+    }
+
+    #[link(name = "comctl32")]
+    extern "system" {
+        fn SetWindowSubclass(hwnd: Hwnd, proc: SubclassProc, id: usize, ref_data: usize) -> Bool;
+        fn DefSubclassProc(hwnd: Hwnd, msg: Uint, w_param: Wparam, l_param: Lparam) -> Lresult;
     }
 
     #[link(name = "kernel32")]
@@ -142,6 +186,14 @@ mod imp {
     const WM_RBUTTONDOWN: Uint = 0x0204;
     const WM_RBUTTONUP: Uint = 0x0205;
     const WM_HOTKEY: Uint = 0x0312;
+    const WM_POINTERUPDATE: Uint = 0x0245;
+    const WM_POINTERDOWN: Uint = 0x0246;
+    const WM_POINTERUP: Uint = 0x0247;
+
+    const SWP_NOSIZE: Uint = 0x0001;
+    const SWP_NOZORDER: Uint = 0x0004;
+    const SWP_NOACTIVATE: Uint = 0x0010;
+    const POINTER_SUBCLASS_ID: usize = 0x4F4B;
 
     const PM_NOREMOVE: Uint = 0x0000;
     const PM_REMOVE: Uint = 0x0001;
@@ -300,6 +352,122 @@ mod imp {
             } else {
                 Some([point.x as f32, point.y as f32])
             }
+        }
+    }
+
+    fn pack_point(point: Point) -> u64 {
+        ((point.x as u32 as u64) << 32) | point.y as u32 as u64
+    }
+
+    fn unpack_point(value: u64) -> [f32; 2] {
+        [
+            ((value >> 32) as u32 as i32) as f32,
+            (value as u32 as i32) as f32,
+        ]
+    }
+
+    /// Tracks the active pen/touch pointer in absolute screen pixels. Winit's
+    /// touch events only carry window-local coordinates, which lag behind
+    /// asynchronous window moves and make the drag jitter.
+    unsafe extern "system" fn pointer_subclass_proc(
+        hwnd: Hwnd,
+        msg: Uint,
+        w_param: Wparam,
+        l_param: Lparam,
+        _id: usize,
+        _ref_data: usize,
+    ) -> Lresult {
+        if matches!(msg, WM_POINTERDOWN | WM_POINTERUPDATE | WM_POINTERUP) {
+            let pointer_id = (w_param & 0xFFFF) as u32;
+            let slot = pointer_id as u64 + 1;
+            if msg == WM_POINTERDOWN {
+                let active = TRACKED_POINTER.load(Ordering::Acquire);
+                if active == 0 || active == slot {
+                    TRACKED_POINTER.store(slot, Ordering::Release);
+                } else {
+                    // Replace a tracked pointer that is no longer in contact.
+                    let mut old: PointerInfo = std::mem::zeroed();
+                    let in_contact = GetPointerInfo((active - 1) as u32, &mut old) != 0
+                        && (old.pointer_flags & 0x0000_0004) != 0;
+                    if !in_contact {
+                        TRACKED_POINTER.store(slot, Ordering::Release);
+                    }
+                }
+            }
+            if TRACKED_POINTER.load(Ordering::Acquire) == slot {
+                let mut info: PointerInfo = std::mem::zeroed();
+                if GetPointerInfo(pointer_id, &mut info) != 0 {
+                    let packed = pack_point(info.pt_pixel_location);
+                    POINTER_POS.store(packed, Ordering::Relaxed);
+                    POINTER_VALID.store(true, Ordering::Release);
+                    if msg == WM_POINTERDOWN {
+                        PRESS_POS.store(packed, Ordering::Relaxed);
+                        PRESS_VALID.store(true, Ordering::Release);
+                    }
+                }
+                if msg == WM_POINTERUP {
+                    TRACKED_POINTER.store(0, Ordering::Release);
+                }
+            }
+        }
+        DefSubclassProc(hwnd, msg, w_param, l_param)
+    }
+
+    pub fn track_pointer(hwnd: isize) -> bool {
+        if hwnd == 0 {
+            return false;
+        }
+        unsafe {
+            SetWindowSubclass(
+                hwnd as Hwnd,
+                Some(pointer_subclass_proc),
+                POINTER_SUBCLASS_ID,
+                0,
+            ) != 0
+        }
+    }
+
+    pub fn tracked_pointer_position() -> Option<[f32; 2]> {
+        POINTER_VALID
+            .load(Ordering::Acquire)
+            .then(|| unpack_point(POINTER_POS.load(Ordering::Relaxed)))
+    }
+
+    pub fn tracked_press_position() -> Option<[f32; 2]> {
+        PRESS_VALID
+            .load(Ordering::Acquire)
+            .then(|| unpack_point(PRESS_POS.load(Ordering::Relaxed)))
+    }
+
+    pub fn window_outer_position(hwnd: isize) -> Option<[f32; 2]> {
+        if hwnd == 0 {
+            return None;
+        }
+        unsafe {
+            let mut rect = Rect::default();
+            if GetWindowRect(hwnd as Hwnd, &mut rect) == 0 {
+                None
+            } else {
+                Some([rect.left as f32, rect.top as f32])
+            }
+        }
+    }
+
+    /// Moves the window synchronously in physical pixels.
+    pub fn move_window_to(hwnd: isize, x: f32, y: f32) -> bool {
+        if hwnd == 0 || !x.is_finite() || !y.is_finite() {
+            return false;
+        }
+        unsafe {
+            SetWindowPos(
+                hwnd as Hwnd,
+                ptr::null_mut(),
+                x.round() as i32,
+                y.round() as i32,
+                0,
+                0,
+                SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE,
+            ) != 0
         }
     }
 
@@ -580,12 +748,33 @@ mod imp {
         None
     }
 
+    pub fn track_pointer(_hwnd: isize) -> bool {
+        false
+    }
+
+    pub fn tracked_pointer_position() -> Option<[f32; 2]> {
+        None
+    }
+
+    pub fn tracked_press_position() -> Option<[f32; 2]> {
+        None
+    }
+
+    pub fn window_outer_position(_hwnd: isize) -> Option<[f32; 2]> {
+        None
+    }
+
+    pub fn move_window_to(_hwnd: isize, _x: f32, _y: f32) -> bool {
+        false
+    }
+
     pub fn copy_text(_text: &str) -> bool {
         false
     }
 }
 
 pub use imp::{
-    copy_text, cursor_position, default_position, fit_window_position, spawn_hotkey_listener,
-    spawn_picker,
+    copy_text, cursor_position, default_position, fit_window_position, move_window_to,
+    spawn_hotkey_listener, spawn_picker, track_pointer, tracked_pointer_position,
+    tracked_press_position, window_outer_position,
 };

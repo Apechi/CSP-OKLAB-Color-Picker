@@ -14,7 +14,7 @@ use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 use serde::{Deserialize, Serialize};
 
 use crate::color::{max_chroma_srgb, oklch_to_rgb, parse_hex, rgb_to_hex, rgb_to_oklch, C_MAX};
-use crate::csp::{self, CspCommand, CspStatus};
+use crate::csp::{self, CspCommand, CspEvent, CspStatus};
 use crate::platform::{self, Event as PlatformEvent, HOTKEY_HINT};
 
 // ---------------------------------------------------------------------------
@@ -171,15 +171,19 @@ struct CopyFeedback {
     until: Instant,
 }
 
-/// Manual window drag state, measured in egui points.
+/// Manual window drag state, measured in points for mouse/local paths and in
+/// physical pixels for tracked pen input.
 #[derive(Clone, Copy)]
 struct WindowDrag {
     /// Mouse: cursor position minus the window's outer top-left.
-    /// Touch/pen: window-local press position.
+    /// Touch/pen: window-local press position in points.
+    /// Tracked pen: absolute pointer press minus the window position, in pixels.
     grab_offset: Vec2,
     last_target: Pos2,
     /// Touch/pen events carry window-local coordinates and do not move the OS cursor.
     touch: bool,
+    /// Use the Win32 tracked absolute pen position and synchronous moves.
+    absolute_pen: bool,
 }
 
 fn native_window_handle(
@@ -217,10 +221,12 @@ pub struct PickerApp {
     copy_feedback: Option<CopyFeedback>,
 
     csp_tx: Sender<CspCommand>,
-    csp_rx: Receiver<CspStatus>,
+    csp_rx: Receiver<CspEvent>,
     csp_status: CspStatus,
     csp_sync: bool,
     last_pushed_rgb: Option<[u8; 3]>,
+    csp_awaiting: Option<[u8; 3]>,
+    csp_awaiting_until: Option<Instant>,
 
     event_tx: Sender<PlatformEvent>,
     event_rx: Receiver<PlatformEvent>,
@@ -240,6 +246,7 @@ impl PickerApp {
         let (event_tx, event_rx) = mpsc::channel();
         let (csp_tx, csp_rx) = csp::spawn(cc.egui_ctx.clone());
         let window_handle = native_window_handle(cc.window_handle());
+        platform::track_pointer(window_handle);
 
         let mut app = Self {
             l: def_l,
@@ -259,6 +266,8 @@ impl PickerApp {
             csp_status: CspStatus::Disconnected,
             csp_sync: true,
             last_pushed_rgb: None,
+            csp_awaiting: None,
+            csp_awaiting_until: None,
             event_tx: event_tx.clone(),
             event_rx,
             hotkey_stop: Arc::new(AtomicBool::new(false)),
@@ -413,12 +422,48 @@ impl PickerApp {
     }
 
     fn drain_csp_status(&mut self) {
-        while let Ok(status) = self.csp_rx.try_recv() {
-            if self.csp_status != status {
-                self.csp_status = status;
-                self.last_pushed_rgb = None;
+        while let Ok(event) = self.csp_rx.try_recv() {
+            match event {
+                CspEvent::Status(status) => {
+                    if self.csp_status != status {
+                        self.csp_status = status;
+                        self.last_pushed_rgb = None;
+                        self.csp_awaiting = None;
+                        self.csp_awaiting_until = None;
+                    }
+                }
+                CspEvent::Color(rgb) => self.apply_csp_color(rgb),
             }
         }
+    }
+
+    fn apply_csp_color(&mut self, rgb: [u8; 3]) {
+        if !self.csp_sync {
+            return;
+        }
+        if let Some(expected) = self.csp_awaiting {
+            let echoed = rgb.iter().zip(expected).all(|(a, b)| a.abs_diff(b) <= 1);
+            if echoed {
+                self.csp_awaiting = None;
+                self.csp_awaiting_until = None;
+                return;
+            }
+            if self
+                .csp_awaiting_until
+                .is_some_and(|until| Instant::now() < until)
+            {
+                // A poll from before our own push finished: do not undo the edit.
+                return;
+            }
+            self.csp_awaiting = None;
+            self.csp_awaiting_until = None;
+        }
+        if rgb == self.current_rgb() {
+            self.last_pushed_rgb = Some(rgb);
+            return;
+        }
+        self.apply_rgb(rgb);
+        self.last_pushed_rgb = Some(rgb);
     }
 
     fn push_color_to_csp(&mut self) {
@@ -427,10 +472,14 @@ impl PickerApp {
             if self.last_pushed_rgb != Some(rgb) {
                 if self.csp_tx.send(CspCommand::SetColor(rgb)).is_ok() {
                     self.last_pushed_rgb = Some(rgb);
+                    self.csp_awaiting = Some(rgb);
+                    self.csp_awaiting_until = Some(Instant::now() + Duration::from_secs(2));
                 }
             }
         } else {
             self.last_pushed_rgb = None;
+            self.csp_awaiting = None;
+            self.csp_awaiting_until = None;
         }
     }
 
@@ -502,32 +551,48 @@ impl PickerApp {
             return;
         };
         let touch = ctx.input(|input| input.any_touches());
+        let ppp = ctx.pixels_per_point();
         // Anchor at the original press so crossing egui's drag threshold does not
         // leave a gap between the pointer and the window.
         let press_origin = ctx.input(|input| input.pointer.press_origin());
-        let grab_offset = if touch {
+
+        let absolute_pen = touch
+            && platform::tracked_press_position().is_some()
+            && platform::tracked_pointer_position().is_some();
+        let (grab_offset, last_target) = if absolute_pen {
+            let press = platform::tracked_press_position().unwrap_or([0.0, 0.0]);
+            let win = platform::window_outer_position(self.window_handle)
+                .unwrap_or([outer.x * ppp, outer.y * ppp]);
+            (
+                Vec2::new(press[0] - win[0], press[1] - win[1]),
+                Pos2::new(win[0], win[1]),
+            )
+        } else if touch {
             let Some(origin) =
                 press_origin.or_else(|| ctx.input(|input| input.pointer.latest_pos()))
             else {
                 return;
             };
-            origin.to_vec2()
+            (origin.to_vec2(), outer)
         } else {
-            let cursor = platform::cursor_position()
-                .map(|[x, y]| Pos2::new(x / ctx.pixels_per_point(), y / ctx.pixels_per_point()));
+            let cursor = platform::cursor_position().map(|[x, y]| Pos2::new(x / ppp, y / ppp));
             let Some(cursor) =
                 cursor.or_else(|| press_origin.map(|origin| outer + origin.to_vec2()))
             else {
                 return;
             };
-            press_origin
-                .map(|origin| origin.to_vec2())
-                .unwrap_or(cursor - outer)
+            (
+                press_origin
+                    .map(|origin| origin.to_vec2())
+                    .unwrap_or(cursor - outer),
+                outer,
+            )
         };
         self.window_drag = Some(WindowDrag {
             grab_offset,
-            last_target: outer,
+            last_target,
             touch,
+            absolute_pen,
         });
     }
 
@@ -540,6 +605,26 @@ impl PickerApp {
         let primary_down = ctx.input(|input| input.pointer.primary_down());
 
         if drag.touch {
+            if drag.absolute_pen {
+                if let Some([px, py]) = platform::tracked_pointer_position() {
+                    let tx = (px - drag.grab_offset.x).round();
+                    let ty = (py - drag.grab_offset.y).round();
+                    if tx != drag.last_target.x || ty != drag.last_target.y {
+                        drag.last_target = Pos2::new(tx, ty);
+                        if !platform::move_window_to(self.window_handle, tx, ty) {
+                            let ppp = ctx.pixels_per_point();
+                            ctx.send_viewport_cmd(ViewportCommand::OuterPosition(Pos2::new(
+                                tx / ppp,
+                                ty / ppp,
+                            )));
+                        }
+                        ctx.request_repaint();
+                    }
+                }
+                self.window_drag = primary_down.then_some(drag);
+                return;
+            }
+
             let (moved, pointer, outer) = ctx.input(|input| {
                 let moved = input
                     .events
@@ -1249,7 +1334,7 @@ impl PickerApp {
         painter.text(
             Pos2::new(left, toggle_cy),
             Align2::LEFT_CENTER,
-            "Sync color to CSP",
+            "Sync color with CSP",
             font_regular(13.0),
             TEXT_SOFT,
         );
@@ -1268,6 +1353,8 @@ impl PickerApp {
         if toggle.clicked() {
             self.csp_sync = !self.csp_sync;
             self.last_pushed_rgb = None;
+            self.csp_awaiting = None;
+            self.csp_awaiting_until = None;
         }
         painter.rect_filled(
             toggle_rect,
@@ -1285,7 +1372,8 @@ impl PickerApp {
             Color32::from_black_alpha(45),
         );
         painter.circle_filled(Pos2::new(knob_x, toggle_cy), 8.0, Color32::WHITE);
-        let _ = toggle.on_hover_text("Send color changes directly to Clip Studio Paint");
+        let _ =
+            toggle.on_hover_text("Keep colors in sync between this picker and Clip Studio Paint");
 
         // Action button.
         let button_rect = Rect::from_min_size(
@@ -1641,7 +1729,7 @@ fn csp_status_copy(status: &CspStatus) -> (&'static str, String) {
         CspStatus::Connecting => ("Connecting", "Pairing with Clip Studio Paint…".to_owned()),
         CspStatus::Connected => (
             "Connected",
-            "The active CSP color follows this picker as you pick and adjust.".to_owned(),
+            "Colors stay in sync in both directions with Clip Studio Paint.".to_owned(),
         ),
         CspStatus::Error(message) => ("Connection failed", message.clone()),
     }
