@@ -78,30 +78,41 @@ OKLab Picker is for artists. Open the app, pick a color, and use it.
 
 ## Download
 
-1. Go to the [Releases](https://github.com/Apechi/CSP-OKLAB-Color-Picker/releases/latest) page.
-2. Download the **`oklab-picker-v0.2.0-windows-x64.zip`** file. This file
-   contains `oklab-picker.exe`, this README, the license, and the changelog. To
-   download only the app, use **`oklab-picker-v0.2.0-windows-x64.exe`**.
-3. Extract the `.zip` file. Start **`oklab-picker.exe`**.
+Go to the [Releases](https://github.com/Apechi/CSP-OKLAB-Color-Picker/releases/latest) page.
+
+### Windows
+
+1. Download **`oklab-picker-v0.3.0-windows-x64.zip`**. The file contains
+   `oklab-picker.exe`, this README, the license, and the changelog. To download
+   only the app, use **`oklab-picker-v0.3.0-windows-x64.exe`**.
+2. Extract the `.zip` file. Start **`oklab-picker.exe`**.
 
 OKLab Picker does not use an installer and does not write files to
 `Program Files`. When OKLab Picker starts, the window opens near the top-right
 corner of the primary monitor. OKLab Picker keeps the window above other
 windows by default.
 
-> **Note:** The release file does not have a digital signature. When you start
-> the app for the first time, Windows SmartScreen can show the message "Windows
-> protected your PC". Click **More info**, then click **Run anyway**. If you do
-> not want to use the release file, [build from source](#build-from-source).
+> **Note:** The Windows release file does not have a digital signature. When
+> you start the app for the first time, Windows SmartScreen can show the
+> message "Windows protected your PC". Click **More info**, then click **Run
+> anyway**. If you do not want to use the release file,
+> [build from source](#build-from-source).
 
-The Windows release does not include the Android app. Build the Android app
-from source with the steps in [android/README.md](android/README.md).
+### Android
 
-Each release has a `SHA256SUMS.txt` file. To check a download in PowerShell,
-run this command and compare the result with the value in `SHA256SUMS.txt`:
+1. Download **`oklab-picker-v0.3.0-android.apk`**. It runs on Android 8.0 or
+   later.
+2. Open the APK on your phone and allow installation from the app that opened
+   it. If you installed an earlier debug build, uninstall it first because the
+   debug and release builds have different signing keys.
+3. Read [android/README.md](android/README.md) for permissions and usage.
+
+Each release has a `SHA256SUMS.txt` file for all downloads. To check a download
+in PowerShell, run this command and compare the result with the value in
+`SHA256SUMS.txt`:
 
 ```powershell
-Get-FileHash .\oklab-picker-v0.2.0-windows-x64.zip -Algorithm SHA256
+Get-FileHash .\oklab-picker-v0.3.0-windows-x64.zip -Algorithm SHA256
 ```
 
 ## How to use OKLab Picker
@@ -263,8 +274,8 @@ On Windows, use `gradlew.bat`. The APK is written to
 - **Companion Mode is unofficial.** Celsys does not publish Companion Mode. A
   CSP update can stop the connection or color sync. Keep **File → Connect to
   Smartphone** open while you use color sync.
-- **No digital signature.** Windows SmartScreen can show a warning the first
-  time that you start the release file.
+- **No Windows digital signature.** Windows SmartScreen can show a warning the
+  first time that you start the Windows release file.
 - **Manual updates.** OKLab Picker does not have an installer or an automatic
   update. To update OKLab Picker, download the new release.
 - **Shortcut key conflicts.** If another app uses `Ctrl+Alt+C`, the shortcut

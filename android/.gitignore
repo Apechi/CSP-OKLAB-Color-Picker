@@ -2,6 +2,8 @@
 build/
 local.properties
 *.iml
+*.jks
+*.keystore
 .idea/
 .kotlin/
 captures/

@@ -49,7 +49,27 @@ gradlew.bat :app:testDebugUnitTest :app:assembleDebug
 ```
 
 The debug APK is written to `android/app/build/outputs/apk/debug/app-debug.apk`.
+CI tests the Rust app on Windows and tests/builds the Android app on Ubuntu.
 Read `android/README.md` for Android install steps and details.
+
+### Release
+
+Pushing a tag that starts with `v` runs `.github/workflows/release.yml` and
+publishes the Windows and Android files on GitHub Releases. Before you push
+the tag:
+
+- Update the version in `Cargo.toml`, `Cargo.lock`, and
+  `android/app/build.gradle.kts`.
+- Move the `CHANGELOG.md` entries into the version section.
+- Check that these repository secrets are set:
+  - `ANDROID_KEYSTORE_BASE64`: base64 of the release keystore.
+  - `ANDROID_KEYSTORE_PASSWORD`: keystore password.
+  - `ANDROID_KEY_ALIAS`: key alias.
+  - `ANDROID_KEY_PASSWORD`: key password.
+
+Keep a backup of the release keystore and passwords outside the repository.
+If you lose the keystore, existing Android installations cannot receive signed
+updates.
 
 ### Project layout
 

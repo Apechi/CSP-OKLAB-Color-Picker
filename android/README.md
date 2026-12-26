@@ -4,8 +4,7 @@ OKLab Picker for Android is a floating overlay color picker. It shows the same
 OKLab sliders and color wheel as the Windows app over other apps. It has no
 Clip Studio Paint sync.
 
-The app package is `com.apechi.oklabpicker`. Version 0.1.0 is an overlay-only
-build.
+The app package is `com.apechi.oklabpicker`. The app is an overlay-only build.
 
 <p align="center">
   <img src="../docs/screenshots/android-portrait.png" width="270" alt="OKLab Picker Android overlay in portrait mode with the OKLab tab, sliders, and recent colors">
@@ -79,10 +78,36 @@ point to your Android SDK. The repository's `android/.gitignore` excludes it.
 The JVM unit tests cover the OKLab/OKLCH conversion port, 8-bit sRGB round
 trips, gamut clipping, and hex parsing.
 
+To build a signed release APK locally, set `ANDROID_KEYSTORE_PATH`,
+`ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, and
+`ANDROID_KEY_PASSWORD`, then run:
+
+```sh
+./gradlew :app:assembleRelease
+```
+
+The APK is written to
+`app/build/outputs/apk/release/app-release.apk`. Without those variables,
+Gradle produces an unsigned release APK.
+
 ## Install
 
-The debug APK is signed with the local debug keystore. To install it on a
-device or emulator:
+### Release APK
+
+Download **`oklab-picker-v0.3.0-android.apk`** from the
+[Releases](https://github.com/Apechi/CSP-OKLAB-Color-Picker/releases/latest)
+page. Open it on your phone and allow installation from the app that opened
+it. If you have a debug build installed, uninstall it first:
+
+```sh
+adb uninstall com.apechi.oklabpicker
+adb install -r oklab-picker-v0.3.0-android.apk
+```
+
+Debug and release builds have different signing keys, so Android rejects an
+update from one to the other.
+
+### Debug APK
 
 ```sh
 adb install -r app/build/outputs/apk/debug/app-debug.apk
@@ -154,8 +179,8 @@ that you copy or pick in its recent list and settings.
   running if the overlay closes by itself.
 - The full card is tall. In landscape or other short displays the app uses the
   compact layout automatically.
-- No release signing, official APK download, or CI job for the Android build
-  yet.
+- The app is not on Google Play. Install the signed APK from GitHub Releases
+  and allow installation from unknown sources.
 
 ## License
 

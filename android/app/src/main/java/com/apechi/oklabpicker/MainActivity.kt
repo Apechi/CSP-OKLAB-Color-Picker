@@ -279,7 +279,7 @@ private fun MainScreen(activity: MainActivity, refreshKey: Int) {
             Spacer(Modifier.height(18.dp))
 
             Text(
-                text = "Version 0.1.0 · MIT License",
+                text = "Version ${BuildConfig.VERSION_NAME} · MIT License",
                 color = Palette.TextMuted,
                 fontSize = 12.sp,
                 modifier = Modifier.fillMaxWidth(),
